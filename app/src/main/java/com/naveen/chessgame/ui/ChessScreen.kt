@@ -3,6 +3,7 @@ package com.naveen.chessgame.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,9 +23,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.SmartToy
+import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -39,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.naveen.chessgame.engine.AiDifficulty
 import com.naveen.chessgame.model.ChessPiece
 import com.naveen.chessgame.model.GameStatus
 import com.naveen.chessgame.model.PieceColor
@@ -55,23 +60,25 @@ import com.naveen.chessgame.ui.theme.SurfaceDark
 import com.naveen.chessgame.ui.theme.SurfaceElevated
 import com.naveen.chessgame.ui.theme.TextPrimary
 import com.naveen.chessgame.ui.theme.TextSecondary
+import com.naveen.chessgame.viewmodel.GameMode
 import com.naveen.chessgame.viewmodel.GameViewModel
 
 @Composable
 fun ChessScreen(viewModel: GameViewModel = viewModel()) {
     val uiState by viewModel.uiState.collectAsState()
     val board = uiState.boardState
+    val isVsAi = uiState.gameMode == GameMode.VS_AI
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(BackgroundDark)
             .safeDrawingPadding()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        // Header & Turn Status
+        // Header, Mode Selector & Turn Status
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -88,7 +95,7 @@ fun ChessScreen(viewModel: GameViewModel = viewModel()) {
                         color = TextPrimary
                     )
                     Text(
-                        text = "2-Player Local Match",
+                        text = if (isVsAi) "Play vs Computer AI" else "2-Player Local Match",
                         style = MaterialTheme.typography.labelSmall,
                         color = TextSecondary
                     )
@@ -97,12 +104,93 @@ fun ChessScreen(viewModel: GameViewModel = viewModel()) {
                 // Active Turn Pill
                 TurnIndicatorBadge(
                     turn = board.turn,
+                    isAiThinking = uiState.isAiThinking,
                     isGameOver = uiState.status == GameStatus.CHECKMATE ||
                         uiState.status == GameStatus.STALEMATE
                 )
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Mode & Difficulty Selector Row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Mode toggle chips
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(SurfaceDark)
+                        .border(1.dp, BorderSubtle, RoundedCornerShape(10.dp))
+                        .padding(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    GameMode.entries.forEach { mode ->
+                        val selected = uiState.gameMode == mode
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (selected) AccentGold else Color.Transparent)
+                                .clickable { viewModel.onGameModeChanged(mode) }
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = if (mode == GameMode.VS_AI) Icons.Rounded.SmartToy else Icons.Rounded.People,
+                                contentDescription = null,
+                                tint = if (selected) BackgroundDark else TextSecondary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = mode.displayName,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = if (selected) BackgroundDark else TextSecondary
+                            )
+                        }
+                    }
+                }
+
+                // AI Difficulty chips (shown when in vs AI mode)
+                if (isVsAi) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(SurfaceDark)
+                            .border(1.dp, BorderSubtle, RoundedCornerShape(10.dp))
+                            .padding(3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        AiDifficulty.entries.forEach { level ->
+                            val selected = uiState.aiDifficulty == level
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .background(if (selected) SurfaceElevated else Color.Transparent)
+                                    .border(
+                                        width = if (selected) 1.dp else 0.dp,
+                                        color = if (selected) AccentGold.copy(alpha = 0.7f) else Color.Transparent,
+                                        shape = RoundedCornerShape(7.dp)
+                                    )
+                                    .clickable { viewModel.onDifficultyChanged(level) }
+                                    .padding(horizontal = 8.dp, vertical = 5.dp)
+                            ) {
+                                Text(
+                                    text = level.displayName,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (selected) AccentGold else TextSecondary
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
 
             // Check / Status Message Banner
             AnimatedVisibility(visible = uiState.status == GameStatus.CHECK) {
@@ -112,7 +200,7 @@ fun ChessScreen(viewModel: GameViewModel = viewModel()) {
                         .clip(RoundedCornerShape(10.dp))
                         .background(CheckRedContainer)
                         .border(1.dp, CheckRed.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center
                 ) {
@@ -138,7 +226,7 @@ fun ChessScreen(viewModel: GameViewModel = viewModel()) {
                         .clip(RoundedCornerShape(10.dp))
                         .background(SurfaceDark)
                         .border(1.dp, BorderSubtle, RoundedCornerShape(10.dp))
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -169,13 +257,13 @@ fun ChessScreen(viewModel: GameViewModel = viewModel()) {
             verticalArrangement = Arrangement.Center
         ) {
             CapturedPiecesRow(
-                playerLabel = "Black",
+                playerLabel = if (isVsAi) "AI (Black)" else "Black",
                 playerColor = PieceColor.BLACK,
                 capturedPieces = board.capturedByBlack,
                 isActiveTurn = board.turn == PieceColor.BLACK
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             ChessBoard(
                 boardState = board,
@@ -185,10 +273,10 @@ fun ChessScreen(viewModel: GameViewModel = viewModel()) {
                 onSquareTapped = viewModel::onSquareTapped
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             CapturedPiecesRow(
-                playerLabel = "White",
+                playerLabel = if (isVsAi) "You (White)" else "White",
                 playerColor = PieceColor.WHITE,
                 capturedPieces = board.capturedByWhite,
                 isActiveTurn = board.turn == PieceColor.WHITE
@@ -207,7 +295,7 @@ fun ChessScreen(viewModel: GameViewModel = viewModel()) {
                 enabled = uiState.canUndo,
                 modifier = Modifier
                     .weight(1f)
-                    .height(52.dp),
+                    .height(50.dp),
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Icon(
@@ -226,7 +314,7 @@ fun ChessScreen(viewModel: GameViewModel = viewModel()) {
                 onClick = viewModel::onNewGame,
                 modifier = Modifier
                     .weight(1f)
-                    .height(52.dp),
+                    .height(50.dp),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = AccentGold,
@@ -271,6 +359,7 @@ fun ChessScreen(viewModel: GameViewModel = viewModel()) {
 @Composable
 private fun TurnIndicatorBadge(
     turn: PieceColor,
+    isAiThinking: Boolean,
     isGameOver: Boolean
 ) {
     val swatchColor = if (turn == PieceColor.WHITE) Color(0xFFFAF8F5) else Color(0xFF1F262E)
@@ -284,16 +373,28 @@ private fun TurnIndicatorBadge(
             .padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(14.dp)
-                .clip(CircleShape)
-                .background(swatchColor)
-                .border(1.5.dp, swatchBorder, CircleShape)
-        )
+        if (isAiThinking) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(13.dp),
+                strokeWidth = 2.dp,
+                color = AccentGold
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(14.dp)
+                    .clip(CircleShape)
+                    .background(swatchColor)
+                    .border(1.5.dp, swatchBorder, CircleShape)
+            )
+        }
         Spacer(modifier = Modifier.width(8.dp))
         Text(
-            text = if (isGameOver) "Game Over" else "${turn.displayName} to move",
+            text = when {
+                isGameOver -> "Game Over"
+                isAiThinking -> "Thinking..."
+                else -> "${turn.displayName} to move"
+            },
             style = MaterialTheme.typography.labelLarge,
             color = TextPrimary
         )
@@ -314,7 +415,7 @@ private fun CapturedPiecesRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(36.dp)
+            .height(34.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(if (isActiveTurn) SurfaceElevated else SurfaceDark)
             .border(
@@ -347,7 +448,7 @@ private fun CapturedPiecesRow(
             items(sortedCaptured) { piece ->
                 ChessPieceGraphic(
                     piece = piece,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(21.dp)
                 )
             }
         }
