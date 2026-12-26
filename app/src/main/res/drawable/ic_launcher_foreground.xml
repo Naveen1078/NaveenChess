@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Crown base -->
+    <path
+        android:fillColor="#E5B95C"
+        android:pathData="M34,72 L74,72 L76,78 L32,78 Z" />
+    <path
+        android:fillColor="#F3CE7E"
+        android:pathData="M36,68 L72,68 L73,72 L35,72 Z" />
+    <!-- King body / crown -->
+    <path
+        android:fillColor="#E5B95C"
+        android:pathData="M54,28 L54,38 M49,33 L59,33"
+        android:strokeColor="#F3CE7E"
+        android:strokeWidth="4"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#F3CE7E"
+        android:pathData="M38,68 C33,56 30,49 34,44 C38,40 46,43 54,48 C62,43 70,40 74,44 C78,49 75,56 70,68 Z" />
+    <path
+        android:fillColor="#D4A243"
+        android:pathData="M54,48 L54,68 L70,68 C75,56 78,49 74,44 C70,40 62,43 54,48 Z" />
+    <path
+        android:fillColor="#F3CE7E"
+        android:pathData="M48,44 C48,39 50,36 54,36 C58,36 60,39 60,44 C60,47 57,49 54,49 C51,49 48,47 48,44 Z" />
+</vector>
